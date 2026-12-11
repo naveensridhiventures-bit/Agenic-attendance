@@ -219,7 +219,12 @@ function onEdit(e) {
   }
 }
 
-function getSS() { return SpreadsheetApp.openById(SHEET_ID) }
+function getSS() {
+  // If SHEET_ID is still the placeholder, use the Google Sheet this script is attached to
+  // (Extensions → Apps Script from inside the sheet).
+  if (!SHEET_ID || SHEET_ID.indexOf('PASTE_') === 0) return SpreadsheetApp.getActiveSpreadsheet()
+  return SpreadsheetApp.openById(SHEET_ID)
+}
 
 // ─── Month helpers ────────────────────────────────────────────────────────────
 
@@ -699,7 +704,22 @@ function getDriverKmSummary() {
 
 // ─── Employees ────────────────────────────────────────────────────────────────
 
+const EMP_HEADERS = ['EmployeeID','Name','Type','IsHR','Phone','Role','JoinDate','Salary','Password','CreatedAt']
+
 function getEmpSheet() { return getSS().getSheetByName('Employees') }
+
+// Creates the Employees tab (with headers) if it doesn't exist yet
+function ensureEmployeesSheet_() {
+  const ss = getSS()
+  let sh = ss.getSheetByName('Employees')
+  if (!sh) {
+    sh = ss.insertSheet('Employees')
+    sh.appendRow(EMP_HEADERS)
+    sh.setFrozenRows(1)
+    formatHeader_(sh, EMP_HEADERS.length)
+  }
+  return sh
+}
 
 function rows2obj_(values) {
   const h = values[0]
@@ -782,7 +802,7 @@ function addEmployee(employee) {
   if (!employee?.name || !employee?.type) return { success: false, message: 'Name and type required' }
   const id = generateId_(employee.type)
   const pwd = Math.floor(100000 + Math.random() * 900000).toString()
-  const sh = getEmpSheet()
+  const sh = ensureEmployeesSheet_()
   sh.appendRow([id, employee.name, employee.type, !!employee.isHR,
     employee.phone || '', employee.role || '', employee.joinDate || '',
     employee.salary || '', pwd, new Date()])
@@ -865,7 +885,7 @@ function generateId_(type) {
   }
   const cSh = getSS().getSheetByName('Counters')
   const vals = cSh.getDataRange().getValues()
-  const prefix = type === 'office' ? 'SV-OFC-' : 'SV-PRD-'
+  const prefix = type === 'office' ? 'AG-OFC-' : 'AG-PRD-'
   for (let i = 1; i < vals.length; i++) {
     if (vals[i][0] === type) {
       const next = Number(vals[i][1]) + 1
@@ -2302,4 +2322,39 @@ function checkReminderSetup() {
 // Run by hand any time to send today's report immediately (for testing)
 function testDailyAttendanceReport() {
   Logger.log(JSON.stringify(sendDailyAttendanceReport()))
+}
+
+
+// ═════════════════════════════════════════════════════════════════════════════
+// ONE-TIME SETUP FOR A NEW (EMPTY) GOOGLE SHEET — run this first.
+// Creates every tab with headers + formatting, creates the first HR/Admin
+// login, and installs the monthly trigger. Safe to run again: it never
+// deletes data and never creates a second admin.
+// The admin Employee ID + password are shown in the Execution log.
+// ═════════════════════════════════════════════════════════════════════════════
+function setupAgenicSheet() {
+  const ss = getSS()
+  const emp = ensureEmployeesSheet_()
+
+  // First HR/Admin login
+  let admin = rows2obj_(emp.getDataRange().getValues()).find(e => toBool_(e.IsHR))
+  if (!admin) {
+    const id = generateId_('office')                       // also creates the Counters tab
+    const pwd = Math.floor(100000 + Math.random() * 900000).toString()
+    emp.appendRow([id, 'HR Admin', 'office', true, '', 'HR / Admin', new Date(), '', pwd, new Date()])
+    admin = { EmployeeID: id, Password: pwd }
+  }
+
+  ensureMonthlyTabs()          // "<Month-Year> Attendance", "Salary", "permission" + Leave_Requests
+  getLogsSheet_()              // Logs
+  getSettingsSheet()           // Settings (attendance password, announcements, etc.)
+  installMonthlyTrigger()      // new month tabs are created automatically on the 1st
+
+  // Remove the empty default tab Google adds to new sheets
+  const blank = ss.getSheetByName('Sheet1')
+  if (blank && blank.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(blank)
+
+  Logger.log('✅ Agenic sheet is ready: ' + ss.getSheets().map(s => s.getName()).join(', '))
+  Logger.log('🔑 HR/Admin login → Employee ID: ' + admin.EmployeeID + '   Password: ' + admin.Password)
+  Logger.log('Next: run installAttendanceReminderTrigger once for the 5 PM daily email.')
 }

@@ -68,7 +68,7 @@ export default function PortalLogin({ portal }) {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3 bg-white rounded-2xl p-5 border border-brand-50 shadow-card animate-popIn">
-        <input value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} placeholder="Employee ID (e.g. SV-OFC-0001)" className="input" />
+        <input value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} placeholder="Employee ID (e.g. AG-OFC-0001)" className="input" />
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="input" />
         {error && <p className="text-rust text-sm">{error}</p>}
         <button type="submit" disabled={loading} className="w-full btn-primary py-3">
