@@ -2,8 +2,12 @@
 // JSONP approach — bypasses CORS completely for Google Apps Script.
 // No fetch() used — injects a <script> tag instead, which browsers allow cross-origin.
 
-// Set VITE_WEB_APP_URL in .env (or Vercel env vars) to the Agenic Agritech Apps Script Web App URL.
-const WEB_APP_URL = import.meta.env.VITE_WEB_APP_URL || 'https://script.google.com/macros/s/AKfycbxKWgmMC2PGF56YLpxTpuucz42EjOMCf_GhK3wtBQ9-Blk5chez923Lm6KKlK1cZc6y/exec'
+// Agenic Agritech Apps Script Web App URL.
+// A VITE_WEB_APP_URL env var (Vercel) is only used if it is a real Apps Script URL —
+// placeholder or empty values are ignored so they can never break the app.
+const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxKWgmMC2PGF56YLpxTpuucz42EjOMCf_GhK3wtBQ9-Blk5chez923Lm6KKlK1cZc6y/exec'
+const ENV_URL = String(import.meta.env.VITE_WEB_APP_URL || '').trim()
+const WEB_APP_URL = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(ENV_URL) ? ENV_URL : DEFAULT_WEB_APP_URL
 
 function callApi(action, payload = {}, timeoutMs = 20000) {
   return new Promise((resolve, reject) => {
