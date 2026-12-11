@@ -3,7 +3,7 @@
 // No fetch() used — injects a <script> tag instead, which browsers allow cross-origin.
 
 // Set VITE_WEB_APP_URL in .env (or Vercel env vars) to the Agenic Agritech Apps Script Web App URL.
-const WEB_APP_URL = import.meta.env.VITE_WEB_APP_URL || 'https://script.google.com/macros/s/AKfycbxGcxHIzZWsg4rlqTEpeGhoidgP8p7ULAQAVPlCr_6w92HOOOOFjNxXQ9FvGUlNi6J2/exec'
+const WEB_APP_URL = import.meta.env.VITE_WEB_APP_URL || 'https://script.google.com/macros/s/AKfycbwLWOA7gbP93fQelSiugSEdw2FlCCyQF9PBOwsBFQrY1veS5As3CzYDvQmCs90M6uuw/exec'
 
 function callApi(action, payload = {}, timeoutMs = 20000) {
   return new Promise((resolve, reject) => {
